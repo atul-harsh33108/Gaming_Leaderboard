@@ -1,0 +1,163 @@
+Gaming Leaderboard - Take home assignment
+A gaming leaderboard system is a ranking mechanism used in multiplayer and competitive games to track and display player
+performance based on their scores, achievements, or other performance metrics. Leaderboards are a key feature in modern
+games, driving player engagement, competition, and motivation by allowing users to compare their performance against others.
+In a leaderboard system, players submit scores after playing a game, and the system dynamically updates rankings based on
+predefined rules, such as highest total score, recent performance, or win/loss ratios.
+PleaseuseGPToranyotherAIass
+istant rigorously during this task.
+0. Basic APIs setup
+Your task is to implement APIs that allow players to submit scores, retrieve the top-ranked players, and check their own
+ranking.
+Note: Any tech stack is fine
+Database Structure
+1 CREATE TABLE users (
+2
+3
+4
+id SERIAL PRIMARY KEY,
+username VARCHAR(255) UNIQUE NOT NULL,
+join_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+5 );
+6 CREATE TABLE game_sessions (
+7
+8
+9
+10
+11
+id SERIAL PRIMARY KEY,
+user_id INT REFERENCES users(id) ON DELETE CASCADE,
+score INT NOT NULL,
+game_mode VARCHAR(50) NOT NULL,
+timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+12 );
+13 CREATE TABLE leaderboard (
+14
+15
+16
+17
+id SERIAL PRIMARY KEY,
+user_id INT REFERENCES users(id) ON DELETE CASCADE,
+total_score INT NOT NULL,
+rank INT
+18 );
+APIs to Implement
+1. Submit Score (
+POST /api/leaderboard/submit )
+Accepts 
+user_id and 
+score .
+Update score in 
+game_sessions table.
+2. Get Leaderboard (
+GET /api/leaderboard/top )
+Retrieves the top 10 players sorted by 
+total_score .
+3. Get Player Rank (
+GET /api/leaderboard/rank/{user_id} )
+Fetches the player's current rank.
+Now, you'll take your leaderboard system to the next level by working with millions of game records and optimizing your APIs
+under real-world conditions. You'll integrate New Relic for monitoring, run a load simulation script to mimic real user behavior, and
+work towards reducing API latencies while maintaining atomicity under concurrent requests. Additionally, you'll build a simple
+frontend UI with live updates to showcase how well you can work across the stack. The goal is to test your problem-solving skills,
+ability to handle pressure, and commitment to delivering a high-performance system.
+Don't just focus on solving the assignment—make sure you thoroughly understand the underlying concepts. You'll be
+asked detailed questions not only about your implementation but also about the various concepts and techniques used
+throughout the assignment.
+You will not be judged on completion. Instead, we will assess:
+1. Code Quality – Clean, modular, readable, well-structured code.
+2. Prioritization & Decision-Making – What you chose to implement, what you skipped, and why.
+3. Depth of Knowledge – Your understanding of trade-offs, systems, and technology choices.
+4. Communication – Clear, detailed documentation of your thought process and approach.
+Focus on solving the right problems well — not on finishing everything.
+1. Setup Database with Large Dataset
+Execute the following SQL queries to populate the database:
+(Reduce the table size if these queries are taking too long to finish, meanwhile plan for the rest of the assignment & get started
+1-- Populate Users Table with 1 Million Records
+2 INSERT INTO users (username)
+3 SELECT 'user_' || generate_series(1, 1000000);
+4-- Populate Game Sessions with Random Scores
+5 INSERT INTO game_sessions (user_id, score, game_mode, timestamp)
+6 SELECT
+7 floor(random() * 1000000 + 1)::int,
+8 floor(random() * 10000 + 1)::int,
+9 CASE WHEN random() > 0.5 THEN 'solo' ELSE 'team' END,
+10 NOW() - INTERVAL '1 day' * floor(random() * 365)
+11 FROM generate_series(1, 5000000);
+12-- Populate Leaderboard by Aggregating Scores
+13 INSERT INTO leaderboard (user_id, total_score, rank)
+14 SELECT user_id, AVG(score) as total_score, RANK() OVER (ORDER BY SUM(score) DESC)
+15 FROM game_sessions
+16 GROUP BY user_id
+2. Simulate Real User Usage
+Run the following Python script to generate continuous leaderboard activity
+1 import requests
+2 import random
+3 import time
+4 API_BASE_URL = "http://localhost:8000/api/leaderboard"
+5 # Simulate score submission
+6 def submit_score(user_id):
+7 score = random.randint(100, 10000)
+8 requests.post(f"{API_BASE_URL}/submit", json={"user_id": user_id, "score": score})
+9 # Fetch top players
+10 def get_top_players():
+11
+12
+response = requests.get(f"{API_BASE_URL}/top")
+return response.json()
+13 # Fetch user rank
+14 def get_user_rank(user_id):
+15
+16
+response = requests.get(f"{API_BASE_URL}/rank/{user_id}")
+return response.json()
+17 if __name__ == "__main__":
+18
+19
+20
+21
+22
+23
+while True:
+user_id = random.randint(1, 1000000)
+submit_score(user_id)
+print(get_top_players())
+print(get_user_rank(user_id))
+time.sleep(random.uniform(0.5, 2))  # Simulate real user interaction
+3. New Relic for Monitoring
+Integrate New Relic (100GB free for new accounts) to monitor API performance. They should:
+Track API latencies under real load.
+Identify bottlenecks and slow database queries.
+Set up alerts for slow response times.
+4. Optimize API Latency
+Refactor all 3 apis to Reduce latency. Few things to consider are:
+Using Database Indexing
+Implementing Caching
+Optimizing Queries
+Handling Concurrency
+Ensuring data consistency
+5. Ensure Atomicity and Consistency
+Use transactions to handle concurrent writes without race conditions.
+Implement cache invalidation strategies to ensure up-to-date rankings.
+Guarantee that leaderboard rankings remain consistent under high traffic.
+6. Build a Simple Frontend UI with Live Updates
+Candidates must create a basic frontend interface to display:
+Top 10 Leaderboard Rankings (Live-updating)
+User Rank Lookup
+Evaluation Criteria
+Bug free working
+Code Quality & Efficiency
+PRs and change management
+Unit tests
+Performance Optimization
+Data Consistency
+Monitoring & Analysis
+Basic API Security
+Problem-Solving & Ownership
+Documentation (HLD/LLD)
+Demo
+Final Deliverables
+Backend code.
+Frontend code.
+Performance report with New Relic (dashboard or screenshots).
+Documentation
